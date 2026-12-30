@@ -159,6 +159,15 @@ table{table-layout:auto}th,td{overflow-wrap:break-word!important;word-break:norm
 }
 @media screen and (max-width:940px){.duas{columns:1}.duas svg{max-width:560px;margin-inline:auto}}
 @media screen and (max-width:560px){.hab{grid-template-columns:1fr;padding:20px 18px}.hab h1{font-size:clamp(20px,6.4vw,26px)}section{padding-inline:16px}.faixa{padding:14px 16px}.box,.ativ,.exemplo{padding-inline:14px}}
+
+/* Resposta na hora ou só no final */
+.modo{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--claro);border-radius:14px;padding:12px 18px;margin:0 0 24px}.modo>div{display:flex;background:#fff;border:2px solid var(--c);border-radius:99px;padding:3px}
+.modo button{font:700 15px "DM Sans",Arial;min-height:40px;padding:6px 16px;border:0;border-radius:99px;background:none;color:var(--noite);cursor:pointer}.modo [aria-pressed=true]{background:var(--c);color:#fff}.modo>span{flex:1 1 240px;font-size:15px}
+.quer{background:var(--claro);border-radius:12px;padding:12px 14px;margin:4px 0 8px;break-inside:avoid}.duas .quer p{margin:0 0 8px;font-weight:700;text-align:left}.quer>div,.fecho>div{display:flex;flex-wrap:wrap;gap:8px}.quer .bt,.fecho .bt{min-height:44px}.quer small{display:block;font-size:14px;margin-top:8px}
+.bt.cheio{background:var(--c);color:#fff}.quer .uma{display:none;font:700 14px Arial,sans-serif;color:var(--c);background:none;border:0;padding:8px 0;min-height:40px;text-decoration:underline;cursor:pointer}
+.quer.curta{background:none;padding:0;margin:0}.quer.curta>:not(.uma){display:none}.quer.curta .uma{display:block}
+.fecho{border:2px solid var(--c);border-radius:14px;padding:16px 18px;margin:0 0 24px;break-inside:avoid}.fecho p{font-weight:700}.espera{display:none}
+@media screen{.aguarda .q:not(.vista) .ir,.aguarda .rapido,.aguarda .res:not(.livre){display:none}.aguarda .espera{display:block}}
 </style><script id="telasjs">
 /* TELAS: tabela larga demais encolhe a letra até caber; se ainda não couber, desliza para o lado */
 (()=>{const larg=new WeakMap(),cabe=(t,p)=>t.scrollWidth<=p.clientWidth+1&&t.getBoundingClientRect().width<=p.clientWidth+1;
@@ -195,18 +204,56 @@ const $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const norm=t=>t.toLowerCase().replace(/-feira/,'').replace(/[\s.]/g,'').replace(',','.').replace('−','-');
 
 // Questões: <div class="q" id="q1" data-r="D"> com <li data-f="erro provável">
-const placar=()=>{const q=$$('.q[data-r]'),f=q.filter(x=>est[x.id]),c=f.filter(x=>est[x.id]===x.dataset.r);
-  $$('.total').forEach(t=>t.textContent=f.length?`${c.length} ${c.length===1?'acerto':'acertos'} em ${f.length} ${f.length===1?'respondida':'respondidas'}`:'Responda às questões para ver seu placar.')};
-$$('.q[data-r]').forEach(q=>{
-  const fb=document.createElement('p');fb.className='fb';fb.setAttribute('role','status');q.querySelector('.alt').after(fb);
-  const lis=$$('.alt li',q);
-  const mostra=l=>{lis.forEach((li,i)=>{const e='ABCD'[i];li.className=e===l?(l===q.dataset.r?'ok':'no'):'';li.setAttribute('aria-pressed',e===l);
-      if(e===l)fb.textContent=l===q.dataset.r?'Certo! Confira se você chegou pelo mesmo caminho da resolução.':'Ainda não. '+li.dataset.f+' Tente outra vez.'});fb.classList.add('on')};
-  lis.forEach((li,i)=>{li.tabIndex=0;li.setAttribute('role','button');
-    const vai=()=>{est[q.id]='ABCD'[i];mostra(est[q.id]);salvar();placar()};
+// O aluno escolhe: ver a resposta na hora ou só no final (est._modo). est._v guarda as já reveladas; est._fim, o treino corrigido.
+const qs=$$('.q[data-r]'),LT='ABCDE';est._v=est._v||{};
+if(!('_modo' in est)){est._modo='';qs.forEach(q=>{if(est[q.id])est._v[q.id]=1})}
+const el=(t,c,h)=>{const x=document.createElement(t);x.className=c;if(h)x.innerHTML=h;return x};
+const revela=q=>!!(est._fim||est._v[q.id]);
+let certeza='';
+// segura a tela: o que foi tocado continua no mesmo lugar quando a página muda de altura
+const firme=(x,f)=>{const y=x.getBoundingClientRect().top;f();if(x.isConnected&&x.offsetParent)scrollBy({top:x.getBoundingClientRect().top-y,behavior:'instant'})};
+const modo=m=>{est._modo=m;if(m==='hora')qs.forEach(q=>{if(est[q.id])est._v[q.id]=1});certeza='';salvar();pinta()};
+const escolha=el('div','modo so-tela','<b id="modot">Ver a resposta</b><div role="group" aria-labelledby="modot"><button type="button" data-m="hora">Na hora</button><button type="button" data-m="fim">Só no final</button></div><span></span>');
+const fecho=el('div','fecho so-tela','<h3>Fim do treino</h3><p role="status"></p><div><button type="button" class="bt cheio">Corrigir o treino</button><button type="button" class="bt refaz">Refazer</button></div>');
+const [bcorrige,brefaz]=$$('button',fecho);
+if(qs.length){document.querySelector('#treino .faixa').after(escolha);qs[qs.length-1].after(fecho)}
+$$('button',escolha).forEach(b=>b.onclick=()=>modo(b.dataset.m));
+const pinta=()=>{
+  const feitas=qs.filter(q=>est[q.id]),vistas=qs.filter(q=>revela(q)&&est[q.id]),certas=vistas.filter(q=>est[q.id]===q.dataset.r),n=(k,a,b)=>`${k} ${k===1?a:b}`;
+  document.body.classList.toggle('aguarda',est._modo==='fim'&&!est._fim);
+  qs.forEach(q=>{const m=est[q.id],s=q.dataset.r,v=revela(q),fb=q.querySelector('.fb'),pg=q.querySelector('.quer'),lis=$$('.alt li',q);
+    lis.forEach((li,i)=>{const e=LT[i];li.setAttribute('aria-pressed',e===m);li.className=!v?(e===m?'marcada':''):e===m?(m===s?'ok':'no'):est._fim&&e===s?'ok':''});
+    fb.classList.toggle('on',v&&!!(m||est._fim));
+    const erro=m&&m!==s?lis[LT.indexOf(m)].dataset.f:'';
+    const tx=!v?'':m===s?'Certo! Confira se você chegou pelo mesmo caminho da resolução.':est._fim?(m?`Você marcou ${m}. A correta é ${s}. ${erro}`:`Em branco. A correta é ${s}.`):m?`Ainda não. ${erro} Tente outra vez.`:'';
+    if(fb.textContent!==tx)fb.textContent=tx;
+    pg.hidden=v||!m;pg.classList.toggle('curta',est._modo==='fim');
+    q.classList.toggle('vista',v);document.getElementById('r'+q.id.slice(1))?.classList.toggle('livre',v)});
+  $$('button',escolha).forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===est._modo));
+  escolha.hidden=!!est._fim;
+  escolha.lastChild.textContent=est._modo==='fim'?'Suas marcações ficam guardadas. A correção sai no fim do treino.':est._modo==='hora'?'Cada questão é corrigida assim que você marca.':'Escolha agora ou ao marcar a primeira questão. Dá para mudar depois.';
+  const falta=qs.length-feitas.length;
+  fecho.querySelector('p').textContent=est._fim?`Você acertou ${certas.length} de ${qs.length}.`:est._modo==='hora'?(feitas.length?`${n(certas.length,'acerto','acertos')} em ${n(feitas.length,'respondida','respondidas')}.`:'Responda às questões para ver seu placar.'):`${feitas.length} de ${qs.length} respondidas.`;
+  bcorrige.hidden=!!est._fim||est._modo==='hora';brefaz.hidden=!est._fim&&!feitas.length;
+  bcorrige.textContent=certeza==='corrige'?(falta?`Falta${falta>1?'m':''} ${falta}. Corrigir assim mesmo?`:'Confirmar e corrigir'):'Corrigir o treino';
+  brefaz.textContent=certeza==='refaz'?'Apagar respostas e refazer?':'Refazer';
+  $$('.total').forEach(t=>t.textContent=est._fim?`${certas.length} de ${qs.length} acertos`:vistas.length?`${n(certas.length,'acerto','acertos')} em ${n(vistas.length,'corrigida','corrigidas')}`:feitas.length?`${n(feitas.length,'respondida','respondidas')}`:'Responda às questões para ver seu placar.');
+};
+bcorrige.onclick=()=>{if(certeza!=='corrige'){certeza='corrige';pinta();return}certeza='';est._fim=1;salvar();firme(fecho,pinta)};
+brefaz.onclick=()=>{if(certeza!=='refaz'){certeza='refaz';pinta();return}certeza='';qs.forEach(q=>delete est[q.id]);est._v={};delete est._fim;est._modo='';salvar();pinta();document.getElementById('treino').scrollIntoView({behavior:'instant'})};
+qs.forEach(q=>{
+  const alt=q.querySelector('.alt'),fb=el('p','fb');fb.setAttribute('role','status');alt.after(fb);
+  const pg=el('div','quer so-tela','<p>Quer ver a resposta agora?</p><div><button type="button" class="bt cheio">Ver agora</button><button type="button" class="bt">Só no final</button></div><small>Vale para as próximas questões. Você pode mudar no início do treino.</small><button type="button" class="uma">Ver só esta resposta agora</button>');
+  fb.after(pg);const[a,b,c]=$$('button',pg);
+  a.onclick=()=>firme(alt,()=>modo('hora'));b.onclick=()=>firme(alt,()=>modo('fim'));
+  c.onclick=()=>firme(alt,()=>{est._v[q.id]=1;salvar();pinta()});
+  $$('.alt li',q).forEach((li,i)=>{li.tabIndex=0;li.setAttribute('role','button');
+    const vai=()=>{if(est._fim)return;est[q.id]=LT[i];if(est._modo==='hora')est._v[q.id]=1;certeza='';salvar();firme(alt,pinta)};
     li.onclick=vai;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();vai()}}});
-  if(est[q.id])mostra(est[q.id]);
-});placar();
+});
+{const t=$$('#gabarito table')[0];if(t&&!t.closest('.res'))t.classList.add('rapido');
+ document.querySelector('#gabarito .faixa')?.after(el('p','espera so-tela','A resolução de cada questão aparece aqui depois que você corrigir o treino.'))}
+pinta();
 
 // Teste rápido: <div class="op" id="t1" data-r="Direta"><button>…
 const liso=t=>t.replace(/\u00a0/g,' ');
