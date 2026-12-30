@@ -257,7 +257,7 @@ const pinta=()=>{
     [...q.querySelectorAll('.alt li')].forEach((li,i)=>{const l='ABCD'[i];li.setAttribute('aria-pressed',l===m);
       li.className=e.fim?(l===s?'ok':l===m?'no':''):(l===m?'marcada':'')});
     fb.classList.toggle('on',e.fim);
-    if(e.fim)fb.textContent=m===s?'Certo!':m==='X'?`Você marcou mais de uma. A correta é ${s}.`:m?`Você marcou ${m}. A correta é ${s}. `+q.querySelectorAll('.alt li')['ABCD'.indexOf(m)].dataset.f:`Em branco. A correta é ${s}.`});
+    if(e.fim)fb.innerHTML=m===s?'Certo!':m==='X'?`Você marcou mais de uma. A correta é ${s}.`:m?`Você marcou ${m}. A correta é ${s}. `+q.querySelectorAll('.alt li')['ABCD'.indexOf(m)].dataset.f:`Em branco. A correta é ${s}.`});
   $('feitas').textContent=e.fim?`${certo} de ${qs.length} acertos`:`${n} de ${qs.length} respondidas`;
   const mm=e.t0?Math.floor(((e.t1||Date.now())-e.t0)/60000):0;$('relogio').hidden=!!e.scan;$('relogio').textContent=`${mm} min de ${min}`;
   bt.textContent=e.fim?'Refazer':aviso?(falta?`Falta${falta>1?"m":""} ${falta}. Finalizar assim mesmo?`:'Confirmar e corrigir'):'Finalizar e corrigir';

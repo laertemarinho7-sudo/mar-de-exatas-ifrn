@@ -226,7 +226,7 @@ const pinta=()=>{
     fb.classList.toggle('on',v&&!!(m||est._fim));
     const erro=m&&m!==s?lis[LT.indexOf(m)].dataset.f:'';
     const tx=!v?'':m===s?'Certo! Confira se você chegou pelo mesmo caminho da resolução.':est._fim?(m?`Você marcou ${m}. A correta é ${s}. ${erro}`:`Em branco. A correta é ${s}.`):m?`Ainda não. ${erro} Tente outra vez.`:'';
-    if(fb.textContent!==tx)fb.textContent=tx;
+    if(fb._t!==tx)fb.innerHTML=fb._t=tx;
     pg.hidden=v||!m;pg.classList.toggle('curta',est._modo==='fim');
     q.classList.toggle('vista',v);document.getElementById('r'+q.id.slice(1))?.classList.toggle('livre',v)});
   $$('button',escolha).forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===est._modo));
